@@ -559,7 +559,7 @@
                                     <img id="card-photo" src="" alt="Foto Guru">
                                     <div class="idcard-hero-gradient"></div>
 
-                                    <!-- Top Editorial School Header & Status (Tanpa Kotak/Pill) -->
+                                    <!-- Top Editorial School Header & Status -->
                                     <div class="absolute top-4 left-4 right-4 flex items-start justify-between gap-2">
                                         <div id="card-school-badge" class="flex items-center gap-2 leading-tight">
                                             <img src="https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRQYLq9iXSKYKkti1M7GQZ4fRdtIZEwORB1dNuO-DR64w2wQ8RQROh_UYA&s=10" alt="Logo" class="w-6 h-6 rounded-full object-contain bg-white p-[1.5px] shrink-0 shadow-md">
@@ -780,7 +780,7 @@
     </div>
 
     <!-- Toast Notification -->
-    <div id="toast" class="fixed bottom-5 right-5 z-[60] hidden items-center gap-2.5 bg-slate-900 text-white px-4 py-3 rounded-xl shadow-xl text-xs font-semibold no-print">
+    <div id="toast" class="fixed bottom-5 right-5 z-[120] hidden items-center gap-2.5 bg-slate-900 text-white px-4 py-3 rounded-xl shadow-xl text-xs font-semibold no-print">
         <i data-lucide="check-circle" class="w-4 h-4 text-emerald-400"></i>
         <span id="toast-message">Berhasil</span>
     </div>
@@ -788,11 +788,9 @@
     <script>
         const STORAGE_KEY = 'simguru_smkn_kasomalang_v3';
         const AUTH_KEY = 'simguru_admin_logged_in';
-        const DEFAULT_AVATAR = 'https://images.unsplash.com/photo-1544717305-2782549b5136?auto=format&fit=crop&w=600&q=80';
 
         // =========================================================================
         // KONFIGURASI SUPABASE
-        // Tempelkan Project URL dari Supabase Dashboard -> Project Settings -> API
         // =========================================================================
         const SUPABASE_URL = 'https://sdyjzmpttmuijzhbjnbi.supabase.co';
         const SUPABASE_KEY = 'sb_publishable_EQfPJ-2Xx0WgN8W7UtUlwg_Cv-gbqd7';
@@ -927,6 +925,7 @@
                         selectedIdCardTeacherId = teachers[0].id;
                     }
                     refreshAllViews();
+                    checkHashForProfile();
                     showToast('Data tersinkron dengan Supabase.');
                 }
             } catch (err) {
@@ -958,87 +957,6 @@
                 showToast('Gagal hapus di database: ' + (err.message || 'Periksa koneksi Supabase.'));
                 return false;
             }
-        }
-        async function saveTeacher(e) {
-            e.preventDefault();
-            const id = document.getElementById('form-id').value;
-            const nama = document.getElementById('form-nama').value.trim();
-            const payload = {
-                id: id || 'G' + Date.now().toString().slice(-4),
-                nama,
-                nip: document.getElementById('form-nip').value.trim(),
-                mapel: document.getElementById('form-mapel').value.trim(),
-                jabatan: document.getElementById('form-jabatan').value.trim() || 'Guru Mata Pelajaran',
-                keaktifan: document.getElementById('form-keaktifan').value,
-                ruang: document.getElementById('form-ruang').value.trim() || 'Ruang Guru',
-                pendidikan: document.getElementById('form-pendidikan').value.trim(),
-                telepon: document.getElementById('form-telepon').value.trim(),
-                email: document.getElementById('form-email').value.trim(),
-                foto: currentPhotoData || getFallbackAvatar(nama)
-            };
-
-            if (id) {
-                const idx = teachers.findIndex(t => t.id === id);
-                if (idx !== -1) teachers[idx] = payload;
-            } else {
-                teachers.unshift(payload);
-                selectedIdCardTeacherId = payload.id;
-            }
-
-            saveData();
-            closeTeacherModal();
-            refreshAllViews();
-
-            const ok = await upsertTeacherToSupabase(payload);
-            if (ok) {
-                showToast(id ? 'Data guru diperbarui & tersimpan ke database.' : 'Data guru baru tersimpan ke database.');
-            } else if (!supabaseClient) {
-                showToast(id ? 'Data guru berhasil diperbarui.' : 'Data guru baru berhasil ditambahkan.');
-            }
-        }
-        async function confirmDeleteTeacher() {
-            if (!pendingDeleteId) return;
-            const deletedId = pendingDeleteId;
-            teachers = teachers.filter(t => t.id !== deletedId);
-            if (selectedIdCardTeacherId === deletedId) {
-                selectedIdCardTeacherId = teachers[0]?.id || null;
-            }
-            saveData();
-            closeDeleteModal();
-            refreshAllViews();
-
-            const ok = await deleteTeacherFromSupabase(deletedId);
-            if (ok) {
-                showToast('Data guru telah dihapus dari database.');
-            } else if (!supabaseClient) {
-                showToast('Data guru telah dihapus.');
-            }
-        }
-        async function submitPublicTeacherForm(e) {
-            e.preventDefault();
-            const nama = document.getElementById('pub-nama').value.trim();
-            const payload = {
-                id: 'G' + Date.now().toString().slice(-4),
-                nama,
-                nip: document.getElementById('pub-nip').value.trim(),
-                mapel: document.getElementById('pub-mapel').value.trim(),
-                jabatan: document.getElementById('pub-jabatan').value.trim() || 'Guru Mata Pelajaran',
-                keaktifan: 'Aktif',
-                ruang: document.getElementById('pub-ruang').value.trim() || 'Ruang Guru',
-                pendidikan: document.getElementById('pub-pendidikan').value.trim(),
-                telepon: document.getElementById('pub-telepon').value.trim(),
-                email: document.getElementById('pub-email').value.trim(),
-                foto: document.getElementById('pub-foto').value.trim() || getFallbackAvatar(nama)
-            };
-            teachers.unshift(payload);
-            selectedIdCardTeacherId = payload.id;
-            saveData();
-            refreshAllViews();
-            document.getElementById('public-teacher-form').reset();
-            closePublicShareForm();
-
-            const ok = await upsertTeacherToSupabase(payload);
-            showToast(ok ? 'Terima kasih! Data guru tersimpan ke database.' : 'Terima kasih! Data guru berhasil dikirim ke direktori.');
         }
 
         // Helpers
@@ -1350,7 +1268,7 @@
             modal.classList.remove('flex');
         }
 
-        function saveTeacher(e) {
+        async function saveTeacher(e) {
             e.preventDefault();
             const id = document.getElementById('form-id').value;
             const nama = document.getElementById('form-nama').value.trim();
@@ -1371,17 +1289,21 @@
             if (id) {
                 const idx = teachers.findIndex(t => t.id === id);
                 if (idx !== -1) teachers[idx] = payload;
-                showToast('Data guru berhasil diperbarui.');
             } else {
                 teachers.unshift(payload);
                 selectedIdCardTeacherId = payload.id;
-                showToast('Data guru baru berhasil ditambahkan.');
             }
 
             saveData();
-            upsertTeacherToSupabase(payload);
             closeTeacherModal();
             refreshAllViews();
+
+            const ok = await upsertTeacherToSupabase(payload);
+            if (ok) {
+                showToast(id ? 'Data guru diperbarui & tersimpan ke database.' : 'Data guru baru tersimpan ke database.');
+            } else if (!supabaseClient) {
+                showToast(id ? 'Data guru berhasil diperbarui.' : 'Data guru baru berhasil ditambahkan.');
+            }
         }
 
         function openDeleteModal(id) {
@@ -1401,17 +1323,23 @@
             modal.classList.remove('flex');
         }
 
-        function confirmDeleteTeacher() {
+        async function confirmDeleteTeacher() {
             if (!pendingDeleteId) return;
-            teachers = teachers.filter(t => t.id !== pendingDeleteId);
-            if (selectedIdCardTeacherId === pendingDeleteId) {
+            const deletedId = pendingDeleteId;
+            teachers = teachers.filter(t => t.id !== deletedId);
+            if (selectedIdCardTeacherId === deletedId) {
                 selectedIdCardTeacherId = teachers[0]?.id || null;
             }
             saveData();
-            deleteTeacherFromSupabase(pendingDeleteId);
             closeDeleteModal();
             refreshAllViews();
-            showToast('Data guru telah dihapus.');
+
+            const ok = await deleteTeacherFromSupabase(deletedId);
+            if (ok) {
+                showToast('Data guru telah dihapus dari database.');
+            } else if (!supabaseClient) {
+                showToast('Data guru telah dihapus.');
+            }
         }
 
         // ID Card & QR Code
@@ -1591,7 +1519,6 @@
                             clonedCard.style.boxShadow = 'none';
                             clonedCard.style.transform = 'none';
                         }
-                        // Ganti <img> foto guru dengan div background-size: cover agar tidak tertarik di html2canvas
                         const clonedPhoto = clonedDoc.getElementById('card-photo');
                         if (clonedPhoto && clonedPhoto.src) {
                             const bgDiv = clonedDoc.createElement('div');
@@ -1618,24 +1545,42 @@
             }
         }
 
-        // Scan Simulation Modal
+        // Scan Simulation & Public Profile Modal
+        function isPublicScanRoute(hash = window.location.hash) {
+            return typeof hash === 'string' && hash.startsWith('#profil=');
+        }
+
         function openScanSimulation(id) {
             currentScanTeacherId = id || selectedIdCardTeacherId;
             if (!currentScanTeacherId) return;
-            currentScanMode = 'public';
+            const isAdmin = sessionStorage.getItem(AUTH_KEY) === 'true';
+            if (!isAdmin) {
+                currentScanMode = 'public';
+            }
             renderScanSimulation();
             const modal = document.getElementById('scan-modal');
+            modal.style.zIndex = isPublicScanRoute() ? '105' : '';
             modal.classList.remove('hidden');
             modal.classList.add('flex');
         }
 
         function closeScanModal() {
             const modal = document.getElementById('scan-modal');
+            modal.style.zIndex = '';
             modal.classList.add('hidden');
             modal.classList.remove('flex');
+            if (isPublicScanRoute()) {
+                history.replaceState(null, '', window.location.pathname + window.location.search);
+                checkAuthState();
+            }
         }
 
         function setScanMode(mode) {
+            if (mode === 'admin' && sessionStorage.getItem(AUTH_KEY) !== 'true') {
+                showToast('Silakan login sebagai admin untuk melihat data internal.');
+                document.getElementById('login-screen').classList.remove('hidden');
+                return;
+            }
             currentScanMode = mode;
             renderScanSimulation();
         }
@@ -1643,6 +1588,11 @@
         function renderScanSimulation() {
             const t = teachers.find(x => x.id === currentScanTeacherId);
             if (!t) return;
+
+            const isAdmin = sessionStorage.getItem(AUTH_KEY) === 'true';
+            if (!isAdmin) {
+                currentScanMode = 'public';
+            }
 
             const btnPub = document.getElementById('scan-mode-public');
             const btnAdm = document.getElementById('scan-mode-admin');
@@ -1675,7 +1625,7 @@
                         <span class="text-slate-400 font-medium">Email Resmi</span>
                         <span class="font-semibold text-slate-700 truncate max-w-[170px]">${escapeHtml(t.email || '-')}</span>
                     </div>
-                    ${currentScanMode === 'admin' ? `
+                    ${currentScanMode === 'admin' && isAdmin ? `
                         <div class="pt-2 mt-2 border-t border-slate-100 space-y-2">
                             <p class="text-[10px] font-bold uppercase tracking-wider text-indigo-600">Data Internal / Admin</p>
                             <div class="flex justify-between gap-2">
@@ -1734,21 +1684,31 @@
         function checkHashForProfile() {
             const hash = window.location.hash;
             if (hash === '#form-guru') {
+                checkAuthState();
                 openPublicShareForm();
                 return;
             }
-            if (hash && hash.startsWith('#profil=')) {
+            if (isPublicScanRoute(hash)) {
                 const id = decodeURIComponent(hash.replace('#profil=', ''));
+                checkAuthState();
                 if (teachers.some(t => t.id === id)) {
                     openScanSimulation(id);
+                } else if (teachers.length > 0) {
+                    openScanSimulation(teachers[0].id);
                 }
+            } else {
+                const scanModal = document.getElementById('scan-modal');
+                if (scanModal) scanModal.style.zIndex = '';
+                checkAuthState();
             }
         }
 
         // Admin Auth
         function checkAuthState() {
             const loggedIn = sessionStorage.getItem(AUTH_KEY) === 'true';
-            document.getElementById('login-screen').classList.toggle('hidden', loggedIn);
+            const hash = window.location.hash;
+            const allowBypass = loggedIn || isPublicScanRoute(hash) || hash === '#form-guru';
+            document.getElementById('login-screen').classList.toggle('hidden', allowBypass);
         }
 
         function handleAdminLogin(e) {
@@ -1761,6 +1721,10 @@
                 sessionStorage.setItem(AUTH_KEY, 'true');
                 err.classList.add('hidden');
                 document.getElementById('login-screen').classList.add('hidden');
+                if (currentScanTeacherId && !document.getElementById('scan-modal').classList.contains('hidden')) {
+                    currentScanMode = 'admin';
+                    renderScanSimulation();
+                }
                 showToast('Selamat datang di Data Guru SMKN Kasomalang.');
             } else {
                 err.textContent = 'Username atau kata sandi tidak sesuai.';
@@ -1770,8 +1734,9 @@
 
         function logoutAdmin() {
             sessionStorage.removeItem(AUTH_KEY);
+            currentScanMode = 'public';
             document.getElementById('login-password').value = '';
-            document.getElementById('login-screen').classList.remove('hidden');
+            checkAuthState();
             showToast('Anda telah keluar dari sesi admin.');
         }
 
@@ -1790,10 +1755,11 @@
             document.getElementById('public-form-screen').classList.add('hidden');
             if (window.location.hash === '#form-guru') {
                 history.replaceState(null, '', window.location.pathname + window.location.search);
+                checkAuthState();
             }
         }
 
-        function submitPublicTeacherForm(e) {
+        async function submitPublicTeacherForm(e) {
             e.preventDefault();
             const nama = document.getElementById('pub-nama').value.trim();
             const payload = {
@@ -1812,11 +1778,12 @@
             teachers.unshift(payload);
             selectedIdCardTeacherId = payload.id;
             saveData();
-            upsertTeacherToSupabase(payload);
             refreshAllViews();
             document.getElementById('public-teacher-form').reset();
             closePublicShareForm();
-            showToast('Terima kasih! Data guru berhasil dikirim ke direktori.');
+
+            const ok = await upsertTeacherToSupabase(payload);
+            showToast(ok ? 'Terima kasih! Data guru tersimpan ke database.' : 'Terima kasih! Data guru berhasil dikirim ke direktori.');
         }
 
         // Export & Import Spreadsheet (Excel / CSV)
@@ -1898,7 +1865,6 @@
             updateClock();
             loadData();
             if (teachers.length > 0) selectedIdCardTeacherId = teachers[0].id;
-            checkAuthState();
             refreshAllViews();
             checkHashForProfile();
             syncFromSupabase();
